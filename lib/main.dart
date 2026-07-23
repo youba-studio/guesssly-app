@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'screens/game_screen.dart';
+import 'core/theme.dart';
+import 'screens/home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,27 +61,27 @@ class GuesslyAppState extends State<GuesslyApp> {
       themeMode: _themeMode,
       theme: ThemeData(
         brightness: Brightness.light,
-        colorSchemeSeed: const Color(0xFF2BA882),
-        scaffoldBackgroundColor: const Color(0xFFF8F9FA),
+        colorSchemeSeed: AppColors.lightPrimary,
+        scaffoldBackgroundColor: Colors.transparent, // background handled in screen
         textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF8F9FA),
-          foregroundColor: Colors.black,
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.lightFg,
           elevation: 0,
         ),
       ),
       darkTheme: ThemeData(
         brightness: Brightness.dark,
-        colorSchemeSeed: const Color(0xFF2BA882),
-        scaffoldBackgroundColor: const Color(0xFF121212),
+        colorSchemeSeed: AppColors.darkPrimary,
+        scaffoldBackgroundColor: Colors.transparent, // background handled in screen
         textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF121212),
-          foregroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.darkFg,
           elevation: 0,
         ),
       ),
-      home: const GameScreen(),
+      home: const HomeScreen(),
       debugShowCheckedModeBanner: false,
     );
   }

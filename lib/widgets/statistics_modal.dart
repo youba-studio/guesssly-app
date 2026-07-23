@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/statistics.dart';
+import '../core/theme.dart';
 
 class StatisticsModal extends StatefulWidget {
   final GameStatistics stats;
@@ -120,7 +121,9 @@ class _StatisticsModalState extends State<StatisticsModal> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.green,
+                                color: Theme.of(context).brightness == Brightness.dark 
+                                    ? AppColors.darkPrimary 
+                                    : AppColors.lightPrimary,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               alignment: Alignment.centerRight,

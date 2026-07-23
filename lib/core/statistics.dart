@@ -6,7 +6,8 @@ class GameStatistics {
   int gamesWon = 0;
   int currentStreak = 0;
   int maxStreak = 0;
-  List<int> guessesDistribution = List.filled(6, 0);
+  List<int> guessesDistribution = [];
+  String _storageKey = 'guessly_stats';
   
   // Daily game state
   List<String> currentGuesses = [];
@@ -47,18 +48,31 @@ class GameStatistics {
     };
   }
 
-  static Future<GameStatistics> load() async {
+  static Future<GameStatistics> load(String key, int maxGuesses) async {
     final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('guessly_stats');
+    final data = prefs.getString(key);
+    GameStatistics stats;
+    
     if (data != null) {
-      return GameStatistics.fromJson(json.decode(data));
+      stats = GameStatistics.fromJson(json.decode(data));
+      // Ensure distribution matches current maxGuesses
+      if (stats.guessesDistribution.length < maxGuesses) {
+        stats.guessesDistribution.addAll(List.filled(maxGuesses - stats.guessesDistribution.length, 0));
+      } else if (stats.guessesDistribution.length > maxGuesses) {
+        stats.guessesDistribution = stats.guessesDistribution.sublist(0, maxGuesses);
+      }
+    } else {
+      stats = GameStatistics();
+      stats.guessesDistribution = List.filled(maxGuesses, 0);
     }
-    return GameStatistics();
+    
+    stats._storageKey = key;
+    return stats;
   }
 
   Future<void> save() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('guessly_stats', json.encode(toJson()));
+    await prefs.setString(_storageKey, json.encode(toJson()));
   }
 
   void resetDailyStateIfNewDay(String today) {

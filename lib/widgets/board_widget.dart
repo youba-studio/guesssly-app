@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../core/game_engine.dart';
+import '../core/theme.dart';
+import '../core/models/game_config.dart';
 
 class BoardWidget extends StatelessWidget {
   final List<String> guesses;
   final String currentGuess;
   final String answer;
+  final GameConfig config;
 
   const BoardWidget({
     super.key,
     required this.guesses,
     required this.currentGuess,
     required this.answer,
+    required this.config,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      children: List.generate(6, (rowIndex) {
+      children: List.generate(config.maxGuesses, (rowIndex) {
         String word = '';
         bool isSubmittedRow = false;
 
@@ -28,11 +32,11 @@ class BoardWidget extends StatelessWidget {
           word = currentGuess;
         }
 
-        word = word.padRight(5, ' ');
+        word = word.padRight(config.wordLength, ' ');
 
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(5, (colIndex) {
+          children: List.generate(config.wordLength, (colIndex) {
             String letter = word[colIndex];
             LetterState state = LetterState.tbd;
 
@@ -68,13 +72,14 @@ class TileWidget extends StatelessWidget {
   });
 
   Color _getBackgroundColor(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     switch (state) {
       case LetterState.correct:
-        return Colors.green;
+        return AppColors.success(isDark);
       case LetterState.present:
-        return Colors.amber;
+        return AppColors.present(isDark);
       case LetterState.absent:
-        return Colors.grey.shade700;
+        return AppColors.absent(isDark);
       case LetterState.tbd:
       case LetterState.empty:
         return Colors.transparent;
@@ -82,8 +87,11 @@ class TileWidget extends StatelessWidget {
   }
 
   Color _getBorderColor(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (state == LetterState.tbd || state == LetterState.empty) {
-      return letter != ' ' ? Colors.grey.shade500 : Colors.grey.shade800;
+      return letter != ' ' 
+        ? (isDark ? AppColors.darkBorder : AppColors.lightBorder)
+        : (isDark ? Colors.grey.shade800 : Colors.grey.shade300);
     }
     return Colors.transparent;
   }
@@ -97,14 +105,18 @@ class TileWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Dynamic tile width/height based on parent constraints or just slightly smaller
+    // to accommodate 8 rows and potentially 5 columns cleanly
+    double size = 58; 
+    
     Widget tile = Container(
-      width: 60,
-      height: 60,
+      width: size,
+      height: size,
       margin: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: _getBackgroundColor(context),
         border: Border.all(color: _getBorderColor(context), width: 2),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
       ),
       alignment: Alignment.center,
       child: Text(

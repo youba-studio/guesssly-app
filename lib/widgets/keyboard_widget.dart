@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../core/game_engine.dart';
+import '../core/theme.dart';
 
 class KeyboardWidget extends StatelessWidget {
   final Function(String) onKeyPressed;
   final VoidCallback onEnterPressed;
   final VoidCallback onBackspacePressed;
   final Map<String, LetterState> letterStates;
+  final bool isChecking;
 
   const KeyboardWidget({
     super.key,
@@ -13,6 +15,7 @@ class KeyboardWidget extends StatelessWidget {
     required this.onEnterPressed,
     required this.onBackspacePressed,
     required this.letterStates,
+    this.isChecking = false,
   });
 
   @override
@@ -35,6 +38,7 @@ class KeyboardWidget extends StatelessWidget {
               label: key,
               state: state,
               isAction: isAction,
+              isChecking: key == 'ENTER' ? isChecking : false,
               onTap: () {
                 if (key == 'ENTER') {
                   onEnterPressed();
@@ -57,31 +61,35 @@ class _KeyWidget extends StatelessWidget {
   final LetterState state;
   final bool isAction;
   final VoidCallback onTap;
+  final bool isChecking;
 
   const _KeyWidget({
     required this.label,
     required this.state,
     required this.isAction,
     required this.onTap,
+    this.isChecking = false,
   });
 
   Color _getBackgroundColor(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     switch (state) {
       case LetterState.correct:
-        return Colors.green;
+        return AppColors.success(isDark);
       case LetterState.present:
-        return Colors.amber;
+        return AppColors.present(isDark);
       case LetterState.absent:
-        return Colors.grey.shade800;
+        return AppColors.absent(isDark);
       case LetterState.tbd:
       case LetterState.empty:
-        return Colors.grey.shade400; // light mode logic can be adapted later
+        return AppColors.emptyKey(isDark);
     }
   }
 
   Color _getTextColor(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (state == LetterState.empty || state == LetterState.tbd) {
-      return Colors.black;
+      return isDark ? Colors.white : Colors.black;
     }
     return Colors.white;
   }
@@ -90,13 +98,20 @@ class _KeyWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget content;
     if (label == 'BACKSPACE') {
-      content = const Icon(Icons.backspace_outlined, size: 20);
+      content = const Icon(Icons.backspace_outlined, size: 22);
+    } else if (label == 'ENTER' && isChecking) {
+      final color = _getTextColor(context);
+      content = SizedBox(
+        width: 16,
+        height: 16,
+        child: CircularProgressIndicator(strokeWidth: 2, color: color),
+      );
     } else {
       content = Text(
         label,
         style: TextStyle(
           fontWeight: FontWeight.bold,
-          fontSize: isAction ? 12 : 16,
+          fontSize: isAction ? 14 : 18,
           color: _getTextColor(context),
         ),
       );
@@ -108,12 +123,12 @@ class _KeyWidget extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 4.0),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(6),
           child: Container(
-            height: 50,
+            height: 54,
             decoration: BoxDecoration(
               color: _getBackgroundColor(context),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(6),
             ),
             alignment: Alignment.center,
             child: content,

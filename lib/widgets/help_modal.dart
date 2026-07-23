@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import '../core/theme.dart';
+
+import '../core/models/game_config.dart';
 
 class HelpModal extends StatelessWidget {
-  const HelpModal({super.key});
+  final GameConfig config;
+  const HelpModal({super.key, required this.config});
 
-  static void show(BuildContext context) {
-    showDialog(context: context, builder: (_) => const HelpModal());
+  static void show(BuildContext context, GameConfig config) {
+    showDialog(context: context, builder: (_) => HelpModal(config: config));
   }
 
   @override
@@ -36,12 +40,12 @@ class HelpModal extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Guess the word in 6 tries.',
-                  style: TextStyle(fontSize: 16),
+                Text(
+                  'Guess the word in ${config.maxGuesses} tries.',
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 8),
-                const Text('• Each guess must be a valid 5-letter word.'),
+                Text('• Each guess must be a valid ${config.wordLength}-letter word.'),
                 const Text('• The color of the tiles will change to show how close your guess was.'),
                 const SizedBox(height: 20),
                 const Text('Examples', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -52,7 +56,7 @@ class HelpModal extends StatelessWidget {
                   _TileState.none,
                   _TileState.none,
                   _TileState.none,
-                ], isDark),
+                ].sublist(0, config.wordLength), isDark),
                 const SizedBox(height: 4),
                 RichText(
                   text: TextSpan(
@@ -70,7 +74,7 @@ class HelpModal extends StatelessWidget {
                   _TileState.none,
                   _TileState.none,
                   _TileState.none,
-                ], isDark),
+                ].sublist(0, config.wordLength), isDark),
                 const SizedBox(height: 4),
                 RichText(
                   text: TextSpan(
@@ -88,7 +92,7 @@ class HelpModal extends StatelessWidget {
                   _TileState.none,
                   _TileState.absent,
                   _TileState.none,
-                ], isDark),
+                ].sublist(0, config.wordLength), isDark),
                 const SizedBox(height: 4),
                 RichText(
                   text: TextSpan(
@@ -117,22 +121,22 @@ class HelpModal extends StatelessWidget {
   Widget _buildExampleRow(String word, List<_TileState> states, bool isDark) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: List.generate(5, (i) {
+      children: List.generate(config.wordLength, (i) {
         Color bg;
         Color border;
         switch (states[i]) {
           case _TileState.correct:
-            bg = Colors.green;
-            border = Colors.green;
+            bg = AppColors.success(isDark);
+            border = AppColors.success(isDark);
           case _TileState.present:
-            bg = Colors.amber;
-            border = Colors.amber;
+            bg = AppColors.present(isDark);
+            border = AppColors.present(isDark);
           case _TileState.absent:
-            bg = Colors.grey.shade700;
-            border = Colors.grey.shade700;
+            bg = AppColors.absent(isDark);
+            border = AppColors.absent(isDark);
           case _TileState.none:
             bg = Colors.transparent;
-            border = isDark ? Colors.grey.shade600 : Colors.grey.shade400;
+            border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
         }
         return Container(
           width: 40,
