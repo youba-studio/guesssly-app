@@ -31,4 +31,16 @@ class GameEngine {
 
     return result;
   }
+
+  /// Returns only aggregate counts for Logic mode — never reveals which tiles are green/yellow.
+  static ({int greenCount, int yellowCount}) evaluateLogic(String guess, String answer) {
+    final perTile = evaluateGuess(guess, answer);
+    int green = 0;
+    int yellow = 0;
+    for (final state in perTile) {
+      if (state == LetterState.correct) green++;
+      if (state == LetterState.present) yellow++;
+    }
+    return (greenCount: green, yellowCount: yellow);
+  }
 }

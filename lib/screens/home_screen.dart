@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/models/game_config.dart';
 import '../core/theme.dart';
 import 'game_screen.dart';
+import 'logic_game_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -82,6 +83,22 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 16),
+
+                _buildGameModeCard(
+                  context,
+                  title: 'Guessly Logic',
+                  subtitle: 'Pure deduction. No letter clues.',
+                  icon: Icons.psychology,
+                  color: Colors.indigo,
+                  isPremium: true,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LogicGameScreen(config: GameConfig.guesslyLogic)),
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
                 
                 _buildGameModeCard(
                   context,
@@ -90,10 +107,8 @@ class HomeScreen extends StatelessWidget {
                   icon: Icons.replay,
                   color: Colors.blueGrey,
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const GameScreen(config: GameConfig.practiceHard)),
-                    );
+                    // Show a quick dialog to choose between Hard and Logic practice
+                    _showPracticeMenu(context);
                   },
                 ),
                 const Spacer(flex: 2),
@@ -102,6 +117,55 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  void _showPracticeMenu(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.grey[900] : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Select Practice Mode', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 24),
+              ListTile(
+                leading: const Icon(Icons.local_fire_department, color: Colors.orange),
+                title: const Text('Practice Hard', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Standard rules, 4 letters'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const GameScreen(config: GameConfig.practiceHard)),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.psychology, color: Colors.indigo),
+                title: const Text('Practice Logic', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Deduction only, no letter clues'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LogicGameScreen(config: GameConfig.practiceLogic)),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      }
     );
   }
 
