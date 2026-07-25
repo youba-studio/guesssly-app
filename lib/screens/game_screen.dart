@@ -85,9 +85,17 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  int? _invalidRowIndex;
+
   Future<void> _onEnterPressed() async {
     if (_stats.isGameWon || _stats.isGameLost || _isCheckingWord) return;
     if (_currentGuess.length < widget.config.wordLength) {
+      setState(() {
+        _invalidRowIndex = _guesses.length;
+      });
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) setState(() => _invalidRowIndex = null);
+      });
       _showToast('Not enough letters');
       return;
     }
@@ -105,6 +113,12 @@ class _GameScreenState extends State<GameScreen> {
     });
 
     if (!isValid) {
+      setState(() {
+        _invalidRowIndex = _guesses.length;
+      });
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) setState(() => _invalidRowIndex = null);
+      });
       _showToast('Not in word list');
       return;
     }
@@ -255,6 +269,7 @@ class _GameScreenState extends State<GameScreen> {
                 currentGuess: _currentGuess,
                 answer: _dailyWord,
                 config: widget.config,
+                invalidRowIndex: _invalidRowIndex,
               ),
               const Spacer(),
               Padding(

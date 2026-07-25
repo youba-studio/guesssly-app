@@ -9,6 +9,7 @@ class LogicBoardWidget extends StatelessWidget {
   final String currentGuess;
   final String answer;
   final GameConfig config;
+  final int? invalidRowIndex;
 
   const LogicBoardWidget({
     super.key,
@@ -16,6 +17,7 @@ class LogicBoardWidget extends StatelessWidget {
     required this.currentGuess,
     required this.answer,
     required this.config,
+    this.invalidRowIndex,
   });
 
   @override
@@ -40,7 +42,7 @@ class LogicBoardWidget extends StatelessWidget {
           feedback = GameEngine.evaluateLogic(guesses[rowIndex], answer);
         }
 
-        return Padding(
+        Widget row = Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -85,6 +87,12 @@ class LogicBoardWidget extends StatelessWidget {
             ],
           ),
         );
+
+        if (invalidRowIndex == rowIndex) {
+          row = row.animate().shake(hz: 8, offset: const Offset(8, 0), duration: 400.ms);
+        }
+
+        return row;
       }),
     );
   }

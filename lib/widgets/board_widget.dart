@@ -9,6 +9,7 @@ class BoardWidget extends StatelessWidget {
   final String currentGuess;
   final String answer;
   final GameConfig config;
+  final int? invalidRowIndex;
 
   const BoardWidget({
     super.key,
@@ -16,6 +17,7 @@ class BoardWidget extends StatelessWidget {
     required this.currentGuess,
     required this.answer,
     required this.config,
+    this.invalidRowIndex,
   });
 
   @override
@@ -34,7 +36,7 @@ class BoardWidget extends StatelessWidget {
 
         word = word.padRight(config.wordLength, ' ');
 
-        return Row(
+        Widget row = Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(config.wordLength, (colIndex) {
             String letter = word[colIndex];
@@ -54,6 +56,12 @@ class BoardWidget extends StatelessWidget {
             );
           }),
         );
+
+        if (invalidRowIndex == rowIndex) {
+          row = row.animate().shake(hz: 8, offset: const Offset(8, 0), duration: 400.ms);
+        }
+
+        return row;
       }),
     );
   }
