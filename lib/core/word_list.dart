@@ -10,6 +10,7 @@ class WordList {
   static Set<String> allowedWords = {};
   static final Map<String, bool> _validatedWords = {};
   static int _currentWordLength = 5;
+  static int totalApiRequests = 0;
 
   static Future<void> load(GameConfig config) async {
     _currentWordLength = config.wordLength;
@@ -44,22 +45,30 @@ class WordList {
       return false;
     }
 
-    debugPrint('Guess: $cleanWord');
+    debugPrint('\n----------------------------');
+    debugPrint('Guess: ${cleanWord.toUpperCase()}');
 
     // Check in-memory cache
     if (_validatedWords.containsKey(cleanWord)) {
       final cachedResult = _validatedWords[cleanWord]!;
-      debugPrint('Checking local dictionary...');
+      debugPrint('\nChecking local allowed.json...');
       debugPrint('Found in cache: $cachedResult');
+      debugPrint('Skipping API call.');
+      debugPrint('\nFinal Result: ${cachedResult ? 'VALID' : 'INVALID'}');
+      debugPrint('Total API requests this session: $totalApiRequests');
+      debugPrint('----------------------------\n');
       return cachedResult;
     }
 
-    debugPrint('Checking local dictionary...');
+    debugPrint('\nChecking local allowed.json...');
 
     // STEP 1: Check local dictionary Set<String>
     if (allowedWords.contains(cleanWord) || answers.contains(cleanWord)) {
       debugPrint('Found locally: true');
-      debugPrint('Accepted locally.');
+      debugPrint('\nSkipping API call.');
+      debugPrint('\nFinal Result: VALID');
+      debugPrint('Total API requests this session: $totalApiRequests');
+      debugPrint('----------------------------\n');
       _validatedWords[cleanWord] = true;
       return true;
     }
@@ -67,7 +76,9 @@ class WordList {
     debugPrint('Found locally: false');
 
     // STEP 2: Call Dictionary API if not found locally
-    debugPrint('Calling Dictionary API...');
+    debugPrint('\nCalling Dictionary API...');
+    totalApiRequests++;
+
     try {
       final uri = Uri.parse('https://api.dictionaryapi.dev/api/v2/entries/en/$cleanWord');
       final response = await http.get(
@@ -75,25 +86,34 @@ class WordList {
         headers: {'User-Agent': 'GuesslyApp/1.0'},
       ).timeout(const Duration(seconds: 5));
 
-      debugPrint('Response Code: ${response.statusCode}');
+      debugPrint('\nHTTP Status: ${response.statusCode}');
 
       // STEP 3: Interpret Response
       if (response.statusCode == 200) {
-        debugPrint('Result: VALID');
+        debugPrint('\nFinal Result: VALID');
+        debugPrint('Total API requests this session: $totalApiRequests');
+        debugPrint('----------------------------\n');
         _validatedWords[cleanWord] = true;
         return true;
       } else if (response.statusCode == 404) {
-        debugPrint('Result: INVALID');
-        debugPrint('Rejecting guess.');
+        debugPrint('\nFinal Result: INVALID');
+        debugPrint('Total API requests this session: $totalApiRequests');
+        debugPrint('----------------------------\n');
         _validatedWords[cleanWord] = false;
         return false;
       } else {
-        debugPrint('Network Error');
+        debugPrint('\nHTTP Status: ${response.statusCode} (Network Error)');
+        debugPrint('Final Result: INVALID');
+        debugPrint('Total API requests this session: $totalApiRequests');
+        debugPrint('----------------------------\n');
         _validatedWords[cleanWord] = false;
         return false;
       }
     } catch (e) {
-      debugPrint('Network Error: $e');
+      debugPrint('\nNetwork Error: $e');
+      debugPrint('Final Result: INVALID');
+      debugPrint('Total API requests this session: $totalApiRequests');
+      debugPrint('----------------------------\n');
       _validatedWords[cleanWord] = false;
       return false;
     }
@@ -109,4 +129,3 @@ class WordList {
     return answers[diff % answers.length].toUpperCase();
   }
 }
-
