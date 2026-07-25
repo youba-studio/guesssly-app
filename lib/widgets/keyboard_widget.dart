@@ -96,6 +96,7 @@ class _KeyWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     Widget content;
     if (label == 'BACKSPACE') {
       content = const Icon(Icons.backspace_outlined, size: 22);
@@ -118,23 +119,35 @@ class _KeyWidget extends StatelessWidget {
     }
 
     return Expanded(
-      flex: isAction ? 15 : 10,
+      flex: isAction ? 16 : 10,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 4.0),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(6),
-          child: Container(
-            height: 54,
-            decoration: BoxDecoration(
-              color: _getBackgroundColor(context),
-              borderRadius: BorderRadius.circular(6),
+        padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 4.5),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            splashColor: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.1),
+            highlightColor: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.05),
+            child: Ink(
+              height: 56,
+              decoration: BoxDecoration(
+                color: _getBackgroundColor(context),
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 2,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: Center(child: content),
             ),
-            alignment: Alignment.center,
-            child: content,
           ),
         ),
       ),
     );
   }
 }
+

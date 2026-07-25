@@ -81,15 +81,29 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
   void _startTimer() {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() {
-        _elapsedTime = DateTime.now().difference(_gameStartTime!);
-      });
+      
+      final now = DateTime.now();
+      
+      // Check for midnight reset if this is a daily game
+      if (widget.config.isDaily) {
+        final lastPlayedDay = _stats.lastPlayedDate;
+        final today = now.toIso8601String().split('T')[0];
+        if (lastPlayedDay.isNotEmpty && lastPlayedDay != today) {
+          // Midnight passed! Reset the game automatically
+          _initGame();
+          return;
+        }
+      }
+
+      if (!_stats.isGameWon && !_stats.isGameLost && _gameStartTime != null) {
+        setState(() {
+          _elapsedTime = now.difference(_gameStartTime!);
+        });
+      }
     });
   }
 
-  void _stopTimer() {
-    _timer?.cancel();
-  }
+
 
   void _onKeyPressed(String key) {
     if (_stats.isGameWon || _stats.isGameLost) return;
@@ -137,28 +151,30 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
       _guesses.add(_currentGuess);
       _stats.currentGuesses = List<String>.from(_guesses);
 
+      bool gameEnded = false;
+
       if (_currentGuess == _dailyWord) {
-        _stopTimer();
         if (widget.config.isDaily) {
           _stats.recordWin(_guesses.length);
         } else {
           _stats.isGameWon = true;
         }
-        Future.delayed(const Duration(milliseconds: 1500), () {
-          if (mounted) LogicCompletionModal.show(context, _stats, widget.config, _dailyWord, _elapsedTime);
-        });
+        gameEnded = true;
       } else if (_guesses.length >= widget.config.maxGuesses) {
-        _stopTimer();
         if (widget.config.isDaily) {
           _stats.recordLoss();
         } else {
           _stats.isGameLost = true;
         }
+        gameEnded = true;
+      } else {
+        if (widget.config.isDaily) _stats.save();
+      }
+
+      if (gameEnded) {
         Future.delayed(const Duration(milliseconds: 1500), () {
           if (mounted) LogicCompletionModal.show(context, _stats, widget.config, _dailyWord, _elapsedTime);
         });
-      } else {
-        if (widget.config.isDaily) _stats.save();
       }
 
       _currentGuess = '';
@@ -194,12 +210,6 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
     );
   }
 
-  String _formatTimer(Duration d) {
-    final m = d.inMinutes.toString().padLeft(2, '0');
-    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -207,90 +217,113 @@ class _LogicGameScreenState extends State<LogicGameScreen> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Use deep purple/indigo for Logic mode theme
-    final primaryColor = isDark ? Colors.indigoAccent : Colors.indigo;
     final bgColor = isDark ? AppColors.darkBg : AppColors.lightBg;
+
+    bool isGameOver = _stats.isGameWon || _stats.isGameLost;
 
     return KeyboardListener(
       focusNode: _focusNode,
       autofocus: true,
       onKeyEvent: _handlePhysicalKeyEvent,
-      child: Container(
-        decoration: BoxDecoration(
-          color: bgColor,
-          gradient: RadialGradient(
-            center: const Alignment(-0.6, -1.0),
-            radius: 1.5,
-            colors: [
-              primaryColor.withValues(alpha: 0.12),
-              bgColor,
-            ],
-            stops: const [0.0, 1.0],
+      child: Scaffold(
+        backgroundColor: bgColor,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => LogicHelpModal.show(context, widget.config),
           ),
+          title: Text(
+            widget.config.title,
+            style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.2),
+          ),
+          centerTitle: true,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.bar_chart),
+              onPressed: () => StatisticsModal.show(context, _stats),
+            ),
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => SettingsModal.show(
+                context,
+                currentTheme: GuesslyApp.of(context).themeMode,
+                onThemeChanged: (mode) => GuesslyApp.of(context).setThemeMode(mode),
+              ),
+            ),
+          ],
         ),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            leading: IconButton(
-              icon: const Icon(Icons.help_outline),
-              onPressed: () => LogicHelpModal.show(context, widget.config),
-            ),
-            title: Column(
-              children: [
-                Text(
-                  widget.config.title,
-                  style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
-                ),
-                Text(
-                  _formatTimer(_elapsedTime),
-                  style: TextStyle(fontSize: 12, color: Colors.grey[500], fontFamily: 'monospace'),
+        body: SafeArea(
+          child: Column(
+            children: [
+              const SizedBox(height: 16),
+              LogicBoardWidget(
+                guesses: _guesses,
+                currentGuess: _currentGuess,
+                answer: _dailyWord,
+                config: widget.config,
+              ),
+              const Spacer(),
+              
+              if (isGameOver)
+                // Persistent Answer Reveal
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                  padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 32),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkSurface : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      )
+                    ]
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        "Today's Word",
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? AppColors.darkSecondaryText : Colors.grey[600],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _dailyWord,
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 6,
+                          color: isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 )
-              ],
-            ),
-            centerTitle: true,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.bar_chart),
-                onPressed: () => StatisticsModal.show(context, _stats),
-              ),
-              IconButton(
-                icon: const Icon(Icons.settings_outlined),
-                onPressed: () => SettingsModal.show(
-                  context,
-                  currentTheme: GuesslyApp.of(context).themeMode,
-                  onThemeChanged: (mode) => GuesslyApp.of(context).setThemeMode(mode),
-                ),
-              ),
-            ],
-          ),
-          body: SafeArea(
-            child: Column(
-              children: [
-                const Spacer(),
-                LogicBoardWidget(
-                  guesses: _guesses,
-                  currentGuess: _currentGuess,
-                  answer: _dailyWord,
-                  config: widget.config,
-                ),
-                const Spacer(),
+              else
+                // Keyboard
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: KeyboardWidget(
                     onKeyPressed: _onKeyPressed,
                     onBackspacePressed: _onBackspacePressed,
                     onEnterPressed: _onEnterPressed,
-                    // Logic mode passes empty map so keyboard is completely neutral
-                    letterStates: const {},
+                    letterStates: const {}, // Always neutral
                     isChecking: _isCheckingWord,
                   ),
                 ),
-                const SizedBox(height: 16),
-              ],
-            ),
+              const SizedBox(height: 16),
+            ],
           ),
         ),
       ),
     );
   }
 }
+

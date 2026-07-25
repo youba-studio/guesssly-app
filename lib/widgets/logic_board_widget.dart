@@ -49,12 +49,14 @@ class LogicBoardWidget extends StatelessWidget {
               ...List.generate(config.wordLength, (colIndex) {
                 String letter = word[colIndex];
                 bool hasLetter = letter != ' ';
+                bool isActiveRow = rowIndex == guesses.length;
 
                 return _LogicTile(
                   letter: letter,
                   isSubmitted: isSubmittedRow,
                   hasLetter: hasLetter,
                   delay: isSubmittedRow ? colIndex * 100 : 0,
+                  isActiveRow: isActiveRow,
                 );
               }),
 
@@ -67,13 +69,13 @@ class LogicBoardWidget extends StatelessWidget {
                         children: [
                           _FeedbackBadge(
                             count: feedback.greenCount,
-                            color: AppColors.lightSuccess,
+                            activeColor: AppColors.lightSuccess,
                             delay: config.wordLength * 100 + 200,
                           ),
                           const SizedBox(width: 6),
                           _FeedbackBadge(
                             count: feedback.yellowCount,
-                            color: AppColors.lightPresent,
+                            activeColor: AppColors.lightPresent,
                             delay: config.wordLength * 100 + 400,
                           ),
                         ],
@@ -93,12 +95,14 @@ class _LogicTile extends StatelessWidget {
   final bool isSubmitted;
   final bool hasLetter;
   final int delay;
+  final bool isActiveRow; // Added active row flag
 
   const _LogicTile({
     required this.letter,
     required this.isSubmitted,
     required this.hasLetter,
     this.delay = 0,
+    this.isActiveRow = false,
   });
 
   @override
@@ -107,55 +111,64 @@ class _LogicTile extends StatelessWidget {
 
     // Neutral colors — never reveal correct/present/absent per tile
     final bgColor = isSubmitted
-        ? (isDark ? const Color(0xFF1E2230) : const Color(0xFFE8E8EC))
+        ? (isDark ? AppColors.darkSurface : const Color(0xFFF1F5F9))
         : Colors.transparent;
 
     final borderColor = hasLetter
-        ? (isDark ? const Color(0xFF4A5068) : const Color(0xFFAAAAAA))
-        : (isDark ? Colors.grey.shade800 : Colors.grey.shade300);
+        ? (isDark ? AppColors.darkSecondaryText : const Color(0xFF94A3B8))
+        : (isDark ? AppColors.darkBorder : AppColors.lightBorder);
 
-    final textColor = isDark ? Colors.white : Colors.black;
+    final textColor = isDark ? AppColors.darkFg : AppColors.lightFg;
 
     Widget tile = Container(
-      width: 56,
-      height: 56,
-      margin: const EdgeInsets.all(3),
+      width: 58,
+      height: 58,
+      margin: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: bgColor,
-        border: Border.all(color: borderColor, width: 2),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: isSubmitted
+        border: Border.all(color: borderColor, width: isActiveRow ? 2.5 : 1.5),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: isActiveRow
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
+                  color: (isDark ? AppColors.darkPrimary : AppColors.lightPrimary).withValues(alpha: 0.2),
+                  blurRadius: 12,
+                  spreadRadius: 2,
                 ),
               ]
-            : null,
+            : (isSubmitted
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 6,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null),
       ),
       alignment: Alignment.center,
       child: Text(
         letter.trim(),
         style: TextStyle(
-          fontSize: 28,
-          fontWeight: FontWeight.bold,
+          fontSize: 30,
+          fontWeight: FontWeight.w700, // Inter 700
           color: textColor,
-          letterSpacing: 1,
         ),
       ),
     );
 
     if (isSubmitted) {
       tile = tile.animate(delay: delay.ms).fadeIn(duration: 300.ms).scale(
-            begin: const Offset(0.9, 0.9),
+            begin: const Offset(0.95, 0.95),
             end: const Offset(1.0, 1.0),
             duration: 300.ms,
+            curve: Curves.easeOutCubic,
           );
     } else if (hasLetter) {
       tile = tile.animate().scale(
-            begin: const Offset(0.85, 0.85),
-            duration: 80.ms,
+            begin: const Offset(0.9, 0.9),
+            duration: 100.ms,
+            curve: Curves.easeOut,
           );
     }
 
@@ -165,37 +178,50 @@ class _LogicTile extends StatelessWidget {
 
 class _FeedbackBadge extends StatelessWidget {
   final int count;
-  final Color color;
+  final Color activeColor;
   final int delay;
 
   const _FeedbackBadge({
     required this.count,
-    required this.color,
+    required this.activeColor,
     this.delay = 0,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    // Zero values use dark grey
+    final isZero = count == 0;
+    final color = isZero ? (isDark ? const Color(0xFF4B5563) : const Color(0xFF9CA3AF)) : activeColor;
+
     return Container(
-      width: 32,
-      height: 32,
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withValues(alpha: 0.2),
-        border: Border.all(color: color, width: 2),
+        color: color.withValues(alpha: 0.15),
+        border: Border.all(color: color, width: 2.5),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       alignment: Alignment.center,
       child: Text(
         '$count',
         style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 18,
+          fontWeight: FontWeight.w700, // Inter 700
           color: color,
         ),
       ),
     )
         .animate(delay: delay.ms)
-        .fadeIn(duration: 250.ms)
-        .scale(begin: const Offset(0.5, 0.5), duration: 250.ms, curve: Curves.elasticOut);
+        .fadeIn(duration: 300.ms)
+        .scale(begin: const Offset(0.6, 0.6), duration: 400.ms, curve: Curves.easeOutBack);
   }
 }

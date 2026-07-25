@@ -12,16 +12,22 @@ class AppColors {
   static const Color lightBorder = Color(0xFFCFD2DB);
   static const Color lightKeyboardEmpty = Color(0xFFCFD2DB);
 
-  // Dark Mode Colors
-  static const Color darkBg = Color(0xFF0D1016);
-  static const Color darkFg = Color(0xFFF5F1E8);
-  static const Color darkPrimary = Color(0xFF1EBFA6);
-  static const Color darkAccent = Color(0xFFF45384);
-  static const Color darkSuccess = Color(0xFF25B588);
-  static const Color darkPresent = Color(0xFFF7B02A);
-  static const Color darkAbsent = Color(0xFF515761);
-  static const Color darkBorder = Color(0xFF2A2F3B);
-  static const Color darkKeyboardEmpty = Color(0xFF2A2F3B);
+  // Premium Dark Mode Colors (Linear/Notion inspired)
+  static const Color darkBg = Color(0xFF0D1117);
+  static const Color darkSurface = Color(0xFF161B22);
+  static const Color darkCard = Color(0xFF1F2937);
+  static const Color darkPrimary = Color(0xFF2563EB); // Blue Accent
+  static const Color darkSuccess = Color(0xFF22C55E);
+  static const Color darkPresent = Color(0xFFFACC15);
+  static const Color darkDanger = Color(0xFFEF4444);
+  static const Color darkFg = Color(0xFFF8FAFC); // Primary Text
+  static const Color darkSecondaryText = Color(0xFF94A3B8);
+  static const Color darkBorder = Color(0xFF2D3748);
+  static const Color darkDisabled = Color(0xFF475569);
+  
+  static const Color darkAccent = Color(0xFF2563EB); 
+  static const Color darkAbsent = Color(0xFF475569);
+  static const Color darkKeyboardEmpty = Color(0xFF1F2937); // Use Card color for empty keys
 
   static Color success(bool isDark) => isDark ? darkSuccess : lightSuccess;
   static Color present(bool isDark) => isDark ? darkPresent : lightPresent;
